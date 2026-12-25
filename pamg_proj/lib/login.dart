@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
+
 import 'map.dart';
 
+//p pomocnicze
+const String kHelperQuestion = 'Jak nazywa się aplikacja?';
+const String kHelperAnswer = 'GeoGrav';
+
+const String kValidUsername = 'pamg';
+const String kValidPassword = 'projekt';
+
 class LoginPage extends StatefulWidget {
-  const LoginPage ({super.key});
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -11,31 +19,111 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+  final TextEditingController helperAnswerController = TextEditingController();
 
-//----------------mechanizm logowania i informacja zwrotna--------//
+  @override
+  void dispose() {
+    usernameController.dispose();
+    passwordController.dispose();
+    helperAnswerController.dispose();
+    super.dispose();
+  }
+
+  //logowanie
   void login() {
-    String username = usernameController.text;
-    String password = passwordController.text;
-//----------------dodac username i password---------------------//
-    if (username == 'pamg' && password == 'projekt') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Prawidłowe dane logowania'))
-      );
-       Navigator.pushReplacement(
+    final username = usernameController.text.trim();
+    final password = passwordController.text;
+
+    if (username == kValidUsername && password == kValidPassword) {
+      Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const MapPage())
-        );
-        
+        MaterialPageRoute(builder: (context) => const MapPage()),
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nieprawidłowe dane logowania'))
+        const SnackBar(content: Text('Nieprawidłowe dane logowania')),
       );
     }
   }
-  //-----------------budowa interfejsu strony logowania--------//
+
+  //p pomocnicze
+  Future<void> showHelperQuestion() async {
+    helperAnswerController.clear();
+    String? errorText;
+
+    final correct = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Pytanie pomocnicze'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(kHelperQuestion),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: helperAnswerController,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: 'Odpowiedź',
+                      border: const OutlineInputBorder(),
+                      errorText: errorText,
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Anuluj'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    final answer =
+                        helperAnswerController.text.trim().toLowerCase();
+                    if (answer == kHelperAnswer.toLowerCase()) {
+                      Navigator.pop(dialogContext, true);
+                    } else {
+                      setDialogState(() {
+                        errorText = 'Nieprawidłowa odpowiedź';
+                      });
+                    }
+                  },
+                  child: const Text('Sprawdź'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (correct != true || !mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Odzyskiwanie hasła'),
+        content: Text('Login: $kValidUsername\nHasło: $kValidPassword'),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  //interface i loginpage
   @override
   Widget build(BuildContext context) {
     const Color loginBackground = Color.fromARGB(255, 194, 251, 188);
+    const Color darkGreen = Color.fromARGB(255, 0, 67, 7);
+
     return Scaffold(
       backgroundColor: loginBackground,
       body: SafeArea(
@@ -53,7 +141,7 @@ class _LoginPageState extends State<LoginPage> {
                   fontSize: 60,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.5,
-                  color: Color.fromARGB(255, 0, 67, 7)
+                  color: darkGreen,
                 ),
               ),
               const SizedBox(height: 20),
@@ -61,10 +149,9 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 25),
               const Text(
                 'Logowanie',
-                style: TextStyle(fontSize: 34, fontWeight:FontWeight.bold),
+                style: TextStyle(fontSize: 34, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 30),
-
               TextField(
                 controller: usernameController,
                 decoration: const InputDecoration(
@@ -88,22 +175,29 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               const SizedBox(height: 20),
-
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
-                    foregroundColor: Color.fromARGB(255, 0, 67, 7),
+                    foregroundColor: darkGreen,
                     elevation: 3,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  onPressed: login, 
+                  onPressed: login,
                   child: const Padding(
                     padding: EdgeInsets.all(15),
-                    child: Text('Zaloguj', style: TextStyle(fontSize: 18)))),
+                    child: Text('Zaloguj', style: TextStyle(fontSize: 18)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: showHelperQuestion,
+                style: TextButton.styleFrom(foregroundColor: darkGreen),
+                child: const Text('Nie pamiętasz hasła?\nPytanie pomocnicze'),
               ),
             ],
           ),
